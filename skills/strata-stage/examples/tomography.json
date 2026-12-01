@@ -1,0 +1,32 @@
+{
+  "title": "把十层切面扫过去",
+  "subtitle": "只追右侧大孔。下方缩略图标出当前深度。",
+  "scenes": [
+    {
+      "type": "auto",
+      "kind": "三维切片",
+      "title": "把十层切面\n扫过去",
+      "line": "只追右侧大孔。下方缩略图标出当前深度。",
+      "source": "合成数字体模 · 帧序由浅至深 · 展示层距非物理标定",
+      "frames": [
+        "media/z00.png",
+        "media/z01.png",
+        "media/z02.png",
+        "media/z03.png",
+        "media/z04.png",
+        "media/z05.png",
+        "media/z06.png",
+        "media/z07.png",
+        "media/z08.png",
+        "media/z09.png"
+      ],
+      "aspect": 1,
+      "zScale": 0.16,
+      "notes": [
+        "先看同一组切片如何组成体数据，可拖动旋转。",
+        "连续移动深度游标，追踪右侧大孔的位置。十层切面共用这一步。"
+      ],
+      "layout": "sweep"
+    }
+  ]
+}

@@ -5,3 +5,4 @@
 @media(max-width:860px){.app{display:flex;flex-direction:column;padding-inline:14px;gap:0}}
 @media(prefers-reduced-motion:reduce){*,*::after{scroll-behavior:auto!important;transition:none!important}}
 
+#chooser{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 12px;color:var(--dim);font-size:13px}#chooser select{max-width:100%;border:1px solid #405066;background:#161e29;color:var(--ink);border-radius:8px;padding:6px}#chooser label{display:flex;align-items:center;gap:8px;flex:1;white-space:nowrap}#chooser input{width:100%;min-width:60px;accent-color:#99bfff}.screen #chooser{display:none}@media(max-width:860px){#chooser{margin-bottom:4px}#chooser label{min-width:140px}}

@@ -1,5 +1,6 @@
 """Package one portable slide deck or a Scroll Remote web directory."""
 import argparse
+from scene_modes import scene_mode, validate_chart, validate_regions
 import base64
 import html
 import json
@@ -25,7 +26,7 @@ def manifest(path):
         raise ValueError("Supply a title and at least one scene")
     media = {}
     for scene in deck["scenes"]:
-        kind = scene["type"]
+        kind = scene["type"] = scene_mode(scene)
         for key in ("title","line","source"):
             if not isinstance(scene.get(key), str) or not scene[key].strip():
                 raise ValueError(f"Expected nonempty {key} in {kind}")
@@ -40,7 +41,16 @@ def manifest(path):
             names = [(n, "image/") for n in scene["frames"]]
         elif kind == "video":
             names = [(scene["video"],"video/"),(scene["poster"],"image/")]
-        elif kind == "image":
+        elif kind == "compare":
+            if not scene.get("registered") or len(scene.get("pair",[]))!=2 or len(scene.get("labels",[]))!=2:
+                raise ValueError("Wipe needs two registered images and two labels")
+            names = [(name,"image/") for name in scene["pair"]]
+        elif kind in ('curve','benchmark'):
+            validate_chart(scene,kind)
+            names = []
+        elif kind in ('focus','image'):
+            if kind=='focus':
+                validate_regions(scene)
             names = [(scene["image"],"image/")]
         else:
             raise ValueError(f"Unknown scene type: {kind}")
@@ -79,7 +89,7 @@ def package(source, output, web=False):
     js={"three":read(PUBLIC/"vendor/three.module.min.js"),
         "environment":read(PUBLIC/"vendor/RoomEnvironment.js"),
         "engine":engine().replace("'../vendor/RoomEnvironment.js'","'environment'"),
-        "scenes":read(ASSETS/"scenes.js"),"local":read(ASSETS/"local.js")}
+        "treatments":read(ASSETS/"treatments.js"),"scenes":read(ASSETS/"scenes.js"),"local":read(ASSETS/"local.js")}
     start="import {createDeck} from 'engine';import {scenes,i18n,videoState} from 'scenes';const deck=createDeck({scenes,i18n});"
     if web:
         js["remote"]=read(PUBLIC/"js/remote.js").replace("'./engine.js'","'engine'")
@@ -93,6 +103,8 @@ def package(source, output, web=False):
     doc=doc.replace('Scroll Remote · 手机遥控的滚动式演示',html.escape(deck["title"]))
     css=read(PUBLIC/"style.css")+read(ASSETS/"stage.css")
     doc=doc.replace('<link rel="stylesheet" href="./style.css">',"<style>"+css+"</style>")
+    doc=doc.replace('<div class="timeline">','<div class="timeline"><div id="chooser"><select id="sceneSelect" aria-label="选择范例"></select><label><span id="knobLabel">进度</span><input id="sceneRange" type="range" min="0" max="1000" value="0"></label></div>')
+    start+="import {navigation} from 'treatments';navigation(deck,scenes);"
     payload=json.dumps(deck,ensure_ascii=False).replace("<",r"\u003c")
     license_text=read(UP/"LICENSE")+"\n"+read(PUBLIC/"vendor/THREE-LICENSE")
     modules={}
@@ -127,5 +139,3 @@ if __name__=="__main__":
     parser.add_argument("--web",action="store_true")
     args=parser.parse_args()
     package(args.source,args.output,args.web)
-
-

@@ -17,3 +17,6 @@ paper-notes/
 *.tmp
 *.bak
 ~$*
+
+__pycache__/
+*.pyc

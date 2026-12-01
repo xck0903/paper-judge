@@ -5,7 +5,7 @@ Two independent agent skills for academic work. Paper Loupe succeeds Paper Judge
 | Skill | Use it for | Try the standalone example |
 |---|---|---|
 | [Paper Loupe](skills/paper-loupe/SKILL.md) | Understand a paper, follow figures and SI, learn the measurement, judge the inference. | [Download the illustrated reader](https://raw.githubusercontent.com/xck0903/paper-judge/main/demos/Paper-Loupe.html) |
-| [Strata Stage](skills/strata-stage/SKILL.md) | Present devices, ordered tomography slices and local video at a lab meeting or defense. | [Download the presentation](https://raw.githubusercontent.com/xck0903/paper-judge/main/demos/Strata-Stage.html) |
+| [Strata Stage](skills/strata-stage/SKILL.md) | Present devices, ordered tomography slices and local video at a lab meeting or defense. | [Download the seven-scene gallery](https://raw.githubusercontent.com/xck0903/paper-judge/main/demos/Strata-Stage.html) |
 
 Save the HTML locally and open it in a modern browser. You can carry either file on a USB drive. The examples contain a sourced open-access paper and clearly labeled synthetic teaching material.
 
@@ -27,3 +27,5 @@ The builders use the Python standard library. Change the manifest or replace the
 ## Credits
 
 Project code is MIT licensed. Paper figures are covered by their [own CC BY 4.0 attribution](skills/paper-loupe/examples/FIGURES.md). The presentation package preserves the [Scroll Remote and three.js licenses](skills/strata-stage/NOTICE.md). Earlier Paper Judge methods and history are preserved in the reader's references and Git history.
+
+[Seven runnable examples and authoring guide](skills/strata-stage/references/scene-library.md).
