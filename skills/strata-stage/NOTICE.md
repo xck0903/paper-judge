@@ -1,0 +1,3 @@
+# Third-party software
+
+The bundled upstream runtime is [Scroll Remote](https://github.com/shizaishiwo323/scroll-remote/tree/9c7cd5d59b35e2c2e6c150c872a95832ad3702da), copyright 2026 shizaishiwo323, distributed under [MIT](upstream/LICENSE). Its vendored three.js is covered by the [included three.js license](upstream/public/vendor/THREE-LICENSE). The upstream files are preserved as a pinned snapshot. The builder adapts the engine for optional GPU acceleration, local projector synchronization and self-contained offline modules. The academic scenes, sample media, and reading workflow are separate project contributions. Both third-party license texts are embedded in the offline HTML and copied into the web export.

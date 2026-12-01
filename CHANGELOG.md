@@ -1,3 +1,7 @@
+# Two-skill edition
+
+Paper Loupe succeeds Paper Judge. Strata Stage adds independent portable academic presentations built on Scroll Remote. Original evaluation criteria and history remain available.
+
 # Changelog
 
 This project follows [Semantic Versioning](https://semver.org/).
@@ -60,3 +64,4 @@ First public release.
 
 - Split into `SKILL.md` plus three `references/` appendices, loaded on demand so the main file does not grow with every iteration.
 - Configuration (field background / notes directory / default emphasis) is decoupled from the criteria, keeping the file generic and shareable.
+
