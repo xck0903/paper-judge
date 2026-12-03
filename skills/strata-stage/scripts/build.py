@@ -1,6 +1,6 @@
 """Package one portable slide deck or a Scroll Remote web directory."""
 import argparse
-from scene_modes import scene_mode, validate_chart, validate_regions
+from scene_modes import check_theme, scene_mode, validate_chart, validate_regions, validate_flow, validate_annotations
 import base64
 import html
 import json
@@ -24,9 +24,12 @@ def manifest(path):
     deck = json.loads(read(path))
     if not deck.get("title") or not deck.get("scenes"):
         raise ValueError("Supply a title and at least one scene")
+    check_theme(deck)
     media = {}
     for scene in deck["scenes"]:
         kind = scene["type"] = scene_mode(scene)
+        if scene.get('mood') not in (None, 'light', 'dark'):
+            raise ValueError('Scene mood must be light or dark')
         for key in ("title","line","source"):
             if not isinstance(scene.get(key), str) or not scene[key].strip():
                 raise ValueError(f"Expected nonempty {key} in {kind}")
@@ -40,13 +43,23 @@ def manifest(path):
             scene.setdefault("aspect",1)
             names = [(n, "image/") for n in scene["frames"]]
         elif kind == "video":
+            validate_annotations(scene)
             names = [(scene["video"],"video/"),(scene["poster"],"image/")]
         elif kind == "compare":
             if not scene.get("registered") or len(scene.get("pair",[]))!=2 or len(scene.get("labels",[]))!=2:
                 raise ValueError("Wipe needs two registered images and two labels")
             names = [(name,"image/") for name in scene["pair"]]
-        elif kind in ('curve','benchmark'):
+        elif kind in ('curve','benchmark','metric'):
             validate_chart(scene,kind)
+            names = []
+        elif kind in ('hero', 'closing'):
+            if 'imageBox' in scene:
+                if not scene.get('image'):
+                    raise ValueError('imageBox needs a source image')
+                validate_regions({'regions': [{'label': 'opening', 'box': scene['imageBox']}]})
+            names = [(scene['image'], 'image/')] if scene.get('image') else []
+        elif kind == 'flow':
+            validate_flow(scene)
             names = []
         elif kind in ('focus','image'):
             if kind=='focus':
@@ -82,6 +95,7 @@ def engine():
     js=js.replace("const dt = Math.min", "const minimal = matchMedia('(prefers-reduced-motion: reduce)').matches;\n    const dt = Math.min")
     js=js.replace("if (snap || Math.abs", "if (minimal || snap || Math.abs").replace("if (fadeT < 1)", "if (!minimal && fadeT < 1)")
     js=js.replace("sc.draw && sc.draw", "stage.setAttribute('aria-label', T(sc.title)+' · '+T(st.txt));\n    sc.draw && sc.draw")
+    js=js.replace('Math.min(.95, (now - L.t0) / 4500)', 'clamp((now - L.t0) / 4500, 0, .95)')
     return js
 
 def package(source, output, web=False):
@@ -93,18 +107,14 @@ def package(source, output, web=False):
     start="import {createDeck} from 'engine';import {scenes,i18n,videoState} from 'scenes';const deck=createDeck({scenes,i18n});"
     if web:
         js["remote"]=read(PUBLIC/"js/remote.js").replace("'./engine.js'","'engine'")
-        start+="import {initRemote} from 'remote';initRemote(deck);"
-    else:
-        start+="import {localControls} from 'local';localControls(deck,videoState);"
+        js['remote'] = js['remote'].replace('lang: deck.lang}', 'lang: deck.lang, ...deck.stageState?.()}').replace('function applyRemote(m) {','function applyRemote(m) { deck.applyStageState?.(m);')
+        start+="import {initRemote} from 'remote';await initRemote(deck);"
+    start+="import {initConsole} from 'local';initConsole(deck,scenes,videoState,{web:"+str(web).lower()+"});"
     doc=read(PUBLIC/"index.html").replace("Scroll&nbsp;Remote","层映").replace('<div class="eyebrow">Open-source demo</div>','')
     doc=doc.replace('<button class="tbtn" id="bLang"','<button hidden class="tbtn" id="bLang"')
-    if not web:
-        doc=doc.replace('<div class="ppanel"', '<div class="ppanel"',1).replace("</nav>",'<button class="tbtn" id="play" hidden>原速播放</button><button class="tbtn project" id="project">观众窗 ↗</button></nav>',1)
     doc=doc.replace('Scroll Remote · 手机遥控的滚动式演示',html.escape(deck["title"]))
-    css=read(PUBLIC/"style.css")+read(ASSETS/"stage.css")
+    css=read(PUBLIC/"style.css")+read(ASSETS/"stage.css")+read(ASSETS/"console.css")
     doc=doc.replace('<link rel="stylesheet" href="./style.css">',"<style>"+css+"</style>")
-    doc=doc.replace('<div class="timeline">','<div class="timeline"><div id="chooser"><select id="sceneSelect" aria-label="选择范例"></select><label><span id="knobLabel">进度</span><input id="sceneRange" type="range" min="0" max="1000" value="0"></label></div>')
-    start+="import {navigation} from 'treatments';navigation(deck,scenes);"
     payload=json.dumps(deck,ensure_ascii=False).replace("<",r"\u003c")
     license_text=read(UP/"LICENSE")+"\n"+read(PUBLIC/"vendor/THREE-LICENSE")
     modules={}
@@ -130,7 +140,7 @@ def package(source, output, web=False):
     includes+='<script type="importmap">'+json.dumps({"imports":modules})+'</script>\n'
     includes+='<script type="module">'+start+'</script>'
     doc=doc[:doc.index('<script type="importmap">')]+includes+"\n</body></html>"
-    dest.write_text(doc,encoding="utf-8")
+    dest.write_bytes("\n".join(line if line.strip() else "" for line in doc.split("\n")).encode("utf-8"))
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)

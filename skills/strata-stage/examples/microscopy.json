@@ -1,13 +1,14 @@
 {
-  "title": "平均价态里藏着哪一层？",
-  "subtitle": "晶格图在真实样品中的位置，见左侧全图。",
+  "title": "同一片镍，侧边在哪里？",
+  "subtitle": "保留整幅图，沿框选区域对照局部晶格。",
+  "theme": "keynote",
   "scenes": [
     {
       "type": "auto",
       "image": "media/microscopy.webp",
       "kind": "显微定位",
-      "title": "平均价态里藏着哪一层？",
-      "line": "晶格图在真实样品中的位置，见左侧全图。",
+      "title": "同一片镍，侧边在哪里？",
+      "line": "保留整幅图，沿框选区域对照局部晶格。",
       "source": "Shi、Li 等 · Research Square v1 · 图 4B/C（CC BY 4.0）· 显示范围随步进改变",
       "notes": [
         "先读 B 中心的标尺。",
@@ -45,7 +46,8 @@
             0.325
           ]
         }
-      ]
+      ],
+      "layout": "split-zoom"
     }
   ]
 }

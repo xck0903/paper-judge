@@ -1,0 +1,24 @@
+{
+  "title": "看见证据的位置",
+  "subtitle": "从电极上的一个数字，回到纳米片的一条侧边。",
+  "theme": "keynote",
+  "scenes": [
+    {
+      "type": "hero",
+      "kind": "科研可视化",
+      "title": "看见证据\n的位置",
+      "line": "从电极上的一个数字，回到纳米片的一条侧边。",
+      "source": "Shi、Li 等，Research Square v1，图 4C 侧边晶格局部。",
+      "image": "media/microscopy.webp",
+      "notes": [
+        "开场先记住问题：反应后留下的结构，究竟在整片材料的什么位置？"
+      ],
+      "imageBox": [
+        0.446,
+        0.005,
+        0.55,
+        0.325
+      ]
+    }
+  ]
+}

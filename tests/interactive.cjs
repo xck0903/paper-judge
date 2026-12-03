@@ -1,141 +1,121 @@
-const { chromium } = require("playwright"),
-  assert = require("node:assert/strict"),
-  fs = require("node:fs"),
-  path = require("node:path"),
-  os = require("node:os"),
-  { pathToFileURL } = require("node:url");
-(async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "science-qa-"));
-  for (const name of ["Paper-Loupe", "Strata-Stage"])
-    fs.copyFileSync(
-      path.resolve(process.argv[2] || "demos", name + ".html"),
-      path.join(dir, name + ".html"),
-    );
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROME_PATH || undefined,
-    args: process.argv.includes("--no-gpu")
-      ? ["--disable-webgl"]
-      : ["--enable-unsafe-swiftshader"],
-  });
-  try {
-    const ctx = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
-      offline: true,
-      reducedMotion: "reduce",
-    });
-    const errors = [],
-      network = [];
-    ctx.on("page", (p) => p.on("pageerror", (e) => errors.push(String(e))));
-    ctx.on("request", (r) => {
-      if (/^https?:/.test(r.url())) network.push(r.url());
-    });
-    const p = await ctx.newPage();
-    await p.goto(pathToFileURL(path.join(dir, "Paper-Loupe.html")).href);
-    const chapters = p.locator("article.chapter");
-    assert.equal(await chapters.count(), 4);
-    let count = 0;
-    for (const chapter of await chapters.all()) {
-      const buttons = chapter.locator(".notes .pick button");
-      for (const [index, b] of (await buttons.all()).entries()) {
-        await b.click();
-        assert.equal(
-          await chapter
-            .locator(".region.active")
-            .first()
-            .getAttribute("data-index"),
-          String(index),
-        );
-        const link = chapter.locator(".notes .links button").first();
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+
+async function checkReader(page) {
+  let panelCount = 0;
+  for (const chapter of await page.locator("article.chapter").all()) {
+    for (const panel of await chapter.locator(".pick button").all()) {
+      await panel.click();
+      assert(await chapter.locator(".region.active").count() > 0);
+      for (const link of await chapter.locator(".links button").all()) {
         await link.click();
-        await p.locator("dialog[open] img").evaluate((i) => i.decode());
-        assert((await p.locator("dialog small").textContent()).includes("页"));
-        await p.keyboard.press("Escape");
-        count++;
+        await page.locator("dialog[open] .peer-content img").evaluate(img => img.decode());
+        assert.equal(await page.locator("dialog[open] .compare-pane").count(), 2);
+        await page.keyboard.press("Escape");
+        assert.equal(await panel.getAttribute("aria-pressed"), "true");
       }
+      panelCount++;
     }
-    assert.equal(count, 20);
-    await chapters.nth(0).locator(".region").last().click();
-    assert.match(
-      await chapters.nth(0).locator(".notes h3").textContent(),
-      /^E/,
-    );
-    await p.getByText("EELS · 移到片中心", { exact: true }).click();
-    await p.getByRole("button", { name: "展开层片" }).click();
-    assert.equal(await p.locator(".layers.spread").count(), 1);
-    await p.setViewportSize({ width: 390, height: 844 });
-    assert(
-      await p.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    );
-    await p.setViewportSize({ width: 1440, height: 900 });
-    await p.goto(pathToFileURL(path.join(dir, "Strata-Stage.html")).href);
-    await p.waitForFunction(
-      () => document.querySelector("#sceneSelect")?.options.length === 7,
-    );
-    const popup = ctx.waitForEvent("page");
-    await p.click("#project");
-    const screen = await popup;
-    await screen.waitForFunction(() =>
-      document.querySelector("#tlCnt")?.textContent.includes("/"),
-    );
-    async function sample(frac) {
-      await p.locator("#sceneRange").evaluate((e, v) => {
-        e.value = v;
-        e.dispatchEvent(new Event("input"));
-      }, frac);
-      await p.waitForTimeout(440);
-      return screen.locator("#ov").evaluate((c) => {
-        let g = c.getContext("2d"),
-          result = [];
-        const { data } = g.getImageData(0, 0, c.width, c.height);
-        for (let y = Math.floor(c.height * 0.27); y < c.height * 0.77; y += 4) {
-          for (let x = Math.floor(c.width * 0.45); x < c.width * 0.91; x += 4) {
-            const k = (x + y * c.width) * 4;
-            result.push((data[k] + data[k + 1] + data[k + 2]) / 3);
-          }
-        }
-        return result;
-      });
-    }
-    for (let n = 0; n < 7; n++) {
-      await p.selectOption("#sceneSelect", String(n));
-      await p.waitForTimeout(250);
-      const a = await sample(n === 4 ? 560 : 65),
-        b = await sample(930);
-      let changed = 0;
-      for (let j = 0; j < a.length; j++)
-        if (Math.abs(a[j] - b[j]) >= 7) changed++;
-      assert(
-        changed > 12,
-        "Visual did not advance in scene " + n + " (" + changed + ")",
-      );
-      console.log("Scene", n + 1, "changed audience picture samples", changed);
-      if (process.env.QA_SHOTS)
-        await screen.screenshot({
-          path: path.join(process.env.QA_SHOTS, "case-" + n + ".png"),
-        });
-    }
-    await p.locator("#play").click();
-    await p.waitForFunction(() =>
-      document.querySelector("#play").textContent.includes("回到"),
-    );
-    await screen.close();
-    await p.setViewportSize({ width: 390, height: 844 });
-    assert(
-      await p.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    );
-    assert.deepEqual(errors, []);
-    assert.deepEqual(network, []);
-    console.log(
-      "PASS: 20 panel links, original drawings, seven audience-side transitions, file-only/offline, narrow viewport.",
-    );
-  } finally {
-    await browser.close();
   }
-})().catch((e) => {
-  console.error(e);
+  assert.equal(panelCount, 20);
+  const fourth = page.locator("#c4");
+  const panelC = fourth.getByRole("button", { name: "C", exact: true });
+  await panelC.click();
+  await panelC.press("ArrowRight");
+  assert.equal(await fourth.locator(".pick button[aria-pressed=true]").innerText(), "D");
+  await fourth.locator(".teaching button").first().click();
+  const widget = page.locator("[data-widget=eels]");
+  const spectrum = widget.locator(".pm-signal");
+  await widget.locator("[data-cell='0,3']").click();
+  const edge = await spectrum.getAttribute("d");
+  await widget.locator("[data-cell='4,4']").click();
+  assert.notEqual(await spectrum.getAttribute("d"), edge);
+  await widget.getByRole("button", { name: "扣背景积分", exact: true }).click();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".pm-score").count(), 6);
+}
+
+async function checkStage(page, expectedTypes, theme) {
+  await page.waitForSelector("#sceneJump");
+  const context = page.context();
+  const popup = context.waitForEvent("page");
+  await page.click("#project");
+  const screen = await popup;
+  await screen.waitForSelector(".plate");
+  assert.equal(await screen.locator(".stage-dock").count(), 0);
+  assert.equal(await screen.locator("html").getAttribute("data-theme"), theme);
+  const progress = page.locator("#sceneProgress");
+  for (const [index, kind] of expectedTypes.entries()) {
+    await page.click("#sceneJump");
+    await page.click("#jumpScene" + index);
+    const scene = screen.locator(`.plate[data-index="${index}"][data-type="${kind}"]`);
+    await scene.waitFor();
+    await progress.press("Home");
+    if (["hero", "closing"].includes(kind)) continue;
+    const shortDelay = () => page.waitForTimeout(kind === "video" ? 350 : 100);
+    await shortDelay();
+    const before = await scene.innerHTML();
+    await progress.press("End");
+    await shortDelay();
+    assert.notEqual(await scene.innerHTML(), before, kind + " updates the audience view");
+  }
+  await page.click("#themePreview");
+  await page.click("#preview-swiss");
+  await screen.waitForFunction(() => document.documentElement.dataset.theme === "swiss");
+  await screen.close();
+}
+
+async function checkNarrow(page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width: 1440, height: 900 });
+}
+
+(async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "paper-loupe-stage-"));
+  const demos = process.argv[2] || path.join(__dirname, "..", "demos");
+  const file = name => path.join(temp, name + ".html");
+  let browser;
+  try {
+    for (const name of ["Paper-Loupe", "Strata-Stage", "Strata-Stage-Editorial"]) {
+      fs.copyFileSync(path.join(demos, name + ".html"), file(name));
+    }
+    browser = await chromium.launch({
+      executablePath: process.env.CHROME_PATH || undefined,
+      args: process.argv.includes("--no-gpu") ? ["--disable-webgl"] : ["--enable-unsafe-swiftshader"],
+    });
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: "reduce",
+      offline: true,
+    });
+    const errors = [], requests = [];
+    context.on("page", page => page.on("pageerror", error => errors.push(String(error))));
+    context.on("request", request => {
+      if (/^https?:/.test(request.url())) requests.push(request.url());
+    });
+    const page = await context.newPage();
+    await page.goto(pathToFileURL(file("Paper-Loupe")).href);
+    await checkReader(page);
+    await checkNarrow(page);
+    await page.goto(pathToFileURL(file("Strata-Stage")).href);
+    await checkStage(page, ["hero", "metric", "benchmark", "flow", "focus", "focus", "curve",
+      "stack", "compare", "video", "closing"], "keynote");
+    await checkNarrow(page);
+    await page.goto(pathToFileURL(file("Strata-Stage-Editorial")).href);
+    await checkStage(page, ["benchmark"], "editorial");
+    assert.deepEqual(errors, []);
+    assert.deepEqual(requests, []);
+    console.log("Passed offline reader, 20 panels, companion comparisons, and both stage demos.");
+  } finally {
+    await browser?.close();
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+})().catch(error => {
+  console.error(error);
   process.exitCode = 1;
 });

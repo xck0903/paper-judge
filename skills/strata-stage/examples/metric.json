@@ -1,0 +1,30 @@
+{
+  "title": "铁放在哪里，会改变电压",
+  "subtitle": "掺在整片和集中于边缘，两种样品的表现不同。",
+  "theme": "keynote",
+  "scenes": [
+    {
+      "type": "metric",
+      "kind": "析氧过电位",
+      "title": "铁放在哪里，会改变电压",
+      "condition": "10 mA cm⁻² · 1 M KOH",
+      "line": "掺在整片和集中于边缘，两种样品的表现不同。",
+      "unit": "mV",
+      "values": [
+        {
+          "label": "均匀掺铁",
+          "value": 340
+        },
+        {
+          "label": "边缘加铁",
+          "value": 320
+        }
+      ],
+      "source": "Shi、Li 等，Research Square v1，主文 pp. 6–7、图 2B。电压未经 iR 校正。",
+      "notes": [
+        "同一目标电流下，均匀掺铁样品需要 340 mV 过电位。",
+        "换成边缘加铁样品，报告值为 320 mV。下面把纯镍对照一起放回图里。"
+      ]
+    }
+  ]
+}

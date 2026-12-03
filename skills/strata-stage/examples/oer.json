@@ -1,15 +1,16 @@
 {
-  "title": "同一电流，谁少花电压？",
-  "subtitle": "边缘加铁比均匀掺铁低 20 mV。",
+  "title": "同样的电流，三种代价",
+  "subtitle": "边缘加铁所需过电位比均匀掺铁低 20 mV。",
+  "theme": "editorial",
   "scenes": [
     {
       "type": "auto",
       "kind": "电催化性能",
-      "title": "同一电流，谁少花电压？",
-      "condition": "目标电流密度 10 mA/cm²　·　三电极过电位",
-      "line": "边缘加铁比均匀掺铁低 20 mV。",
+      "title": "同样的电流，三种代价",
+      "condition": "电流密度 10 mA cm⁻² · 1 M KOH",
+      "line": "边缘加铁所需过电位比均匀掺铁低 20 mV。",
       "unit": "mV",
-      "source": "Shi、Li 等 · 主文 p.6–7、图 2B · 纯镍为下限，箭头保留原文不等号",
+      "source": "Shi、Li 等，Research Square v1，主文 pp. 6–7、图 2B。电压未经 iR 校正。",
       "values": [
         {
           "label": "纯镍",
