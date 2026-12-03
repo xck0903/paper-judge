@@ -1,4 +1,0 @@
-interface:
-  display_name: "层映 · Strata Stage"
-  short_description: "把器件、断层与视频组织成能离线带走的组会或答辩演示"
-  default_prompt: "用 $strata-stage 把这些材料做成组会演示。"

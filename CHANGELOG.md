@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1 · 2026-12-03
+
+Paper Loupe is the dedicated successor to Paper Judge in this repository. Strata Stage moved to its [standalone repository](https://github.com/xck0903/strata-stage).
+
 ## 2.1.0 · 2026-12-03
 
 - Paper Loupe adds a reading-density switch, clickable argument map, figure zoom, keyboard panel navigation, side-by-side SI comparison, interactive teaching diagrams, and an evidence assessment dashboard.

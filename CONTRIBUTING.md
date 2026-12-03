@@ -1,7 +1,13 @@
 # Contributing
 
-For reading criteria, give an example of a conclusion the current framework misjudges. Include the data, the figure anchor and the revised criterion. Start with the [evidence ladder](skills/paper-loupe/references/evidence-ladder.md).
+When proposing a reading criterion, show a claim the current framework misjudges. Include the figure or SI anchor, the supporting evidence, and how the revised criterion changes the judgment. Start with the [evidence ladder](skills/paper-loupe/references/evidence-ladder.md).
 
-For stage changes, identify the scientific relationship being shown. Test a fresh single-file build offline, with a narrow screen, keyboard navigation and a separate projector window. Keep original data, diagrams and synthetic examples labeled. Third-party additions should retain their notices.
+Test a fresh reader build with the network disabled. Check panel navigation, figure zoom, side-by-side supplements, keyboard focus, and a narrow screen. Label original data, paper figures, and teaching diagrams. Keep private notes and unpublished research in the workspace where they belong.
 
-The public examples are redistributable teaching materials. Keep unpublished lab data and private notes in a separate local workspace.
+Run the browser test with Playwright installed and Chromium available.
+
+```sh
+node tests/interactive.cjs
+```
+
+Set `CHROME_PATH` to use an installed Chrome binary.

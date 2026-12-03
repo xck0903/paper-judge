@@ -39,36 +39,6 @@ async function checkReader(page) {
   assert.equal(await page.locator(".pm-score").count(), 6);
 }
 
-async function checkStage(page, expectedTypes, theme) {
-  await page.waitForSelector("#sceneJump");
-  const context = page.context();
-  const popup = context.waitForEvent("page");
-  await page.click("#project");
-  const screen = await popup;
-  await screen.waitForSelector(".plate");
-  assert.equal(await screen.locator(".stage-dock").count(), 0);
-  assert.equal(await screen.locator("html").getAttribute("data-theme"), theme);
-  const progress = page.locator("#sceneProgress");
-  for (const [index, kind] of expectedTypes.entries()) {
-    await page.click("#sceneJump");
-    await page.click("#jumpScene" + index);
-    const scene = screen.locator(`.plate[data-index="${index}"][data-type="${kind}"]`);
-    await scene.waitFor();
-    await progress.press("Home");
-    if (["hero", "closing"].includes(kind)) continue;
-    const shortDelay = () => page.waitForTimeout(kind === "video" ? 350 : 100);
-    await shortDelay();
-    const before = await scene.innerHTML();
-    await progress.press("End");
-    await shortDelay();
-    assert.notEqual(await scene.innerHTML(), before, kind + " updates the audience view");
-  }
-  await page.click("#themePreview");
-  await page.click("#preview-swiss");
-  await screen.waitForFunction(() => document.documentElement.dataset.theme === "swiss");
-  await screen.close();
-}
-
 async function checkNarrow(page) {
   await page.setViewportSize({ width: 390, height: 844 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -76,12 +46,12 @@ async function checkNarrow(page) {
 }
 
 (async () => {
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "paper-loupe-stage-"));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "paper-loupe-"));
   const demos = process.argv[2] || path.join(__dirname, "..", "demos");
   const file = name => path.join(temp, name + ".html");
   let browser;
   try {
-    for (const name of ["Paper-Loupe", "Strata-Stage", "Strata-Stage-Editorial"]) {
+    for (const name of ["Paper-Loupe"]) {
       fs.copyFileSync(path.join(demos, name + ".html"), file(name));
     }
     browser = await chromium.launch({
@@ -102,15 +72,9 @@ async function checkNarrow(page) {
     await page.goto(pathToFileURL(file("Paper-Loupe")).href);
     await checkReader(page);
     await checkNarrow(page);
-    await page.goto(pathToFileURL(file("Strata-Stage")).href);
-    await checkStage(page, ["hero", "metric", "benchmark", "flow", "focus", "focus", "curve",
-      "stack", "compare", "video", "closing"], "keynote");
-    await checkNarrow(page);
-    await page.goto(pathToFileURL(file("Strata-Stage-Editorial")).href);
-    await checkStage(page, ["benchmark"], "editorial");
     assert.deepEqual(errors, []);
     assert.deepEqual(requests, []);
-    console.log("Passed offline reader, 20 panels, companion comparisons, and both stage demos.");
+    console.log("Passed the offline reader, 20 panels, and companion comparisons.");
   } finally {
     await browser?.close();
     fs.rmSync(temp, { recursive: true, force: true });
