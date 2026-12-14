@@ -68,6 +68,36 @@ function detail(item){
   return d;
 }
 
+/* 前后对比：把可比的量并排放，标出关键读数，不让读者自己心算。
+   columns 定义列头，rows 每行给 label 和与列头等长的 cells。
+   单元格可写成 "值" 或 {"text":"值","tone":"key|dim|warn"}。 */
+function deltas(spec){
+  if(!spec?.rows?.length||!spec.columns?.length)return null;
+  const box=el("section",null,"deltas");
+  if(spec.title)box.append(el("h3",spec.title));
+  if(spec.note)box.append(el("p",spec.note));
+  const table=el("div",null,"delta-table");
+  table.style.setProperty("--cols",String(spec.columns.length+1));
+  const head=el("div",null,"delta-row head");
+  head.append(el("span",spec.rowLabel||""));
+  spec.columns.forEach(c=>head.append(el("span",c)));
+  table.append(head);
+  spec.rows.forEach(r=>{
+    const row=el("div",null,"delta-row");
+    row.append(el("strong",r.label));
+    (r.cells||[]).forEach(cell=>{
+      const text=typeof cell==="string"?cell:cell.text;
+      const tone=typeof cell==="string"?"":cell.tone||"";
+      row.append(el("span",text,"num"+(tone?" "+tone:"")));
+    });
+    table.append(row);
+  });
+  box.append(table);
+  if(spec.footnote)box.append(el("p",spec.footnote,"delta-note"));
+  if(spec.source)box.append(el("p",spec.source,"delta-note"));
+  return box;
+}
+
 function drawOpening(){
   const hero=el("section",null,"hero"), copy=el("div",null,"hero-copy");
   register(hero,"overview","论证总览","◎");
@@ -107,18 +137,15 @@ function drawOpening(){
   if(data.intro){
     const s=el("section",null,"opening");register(s,"opening","背景与团队","01");
     s.append(sectionTitle("背景",data.intro.title||"问题从哪里来？"));
+    if(data.intro.body)s.append(el("p",data.intro.body,"chapter-lead"));
     const cards=el("div",null,"intro-cards");
     (data.intro.cards||[]).forEach(c=>{
       const card=el("div");card.append(el("h3",c.title),el("p",c.text));cards.append(card);
     });
-    if(cards.childElementCount){
-      s.append(cards);
-      if(data.intro.body)s.append(detail({category:"背景",title:"析氧与镍的氧化",text:data.intro.body}));
-      if(data.intro.team)s.append(detail({category:"背景",title:"谁完成了哪些测量？",text:data.intro.team}));
-    }else{
-      if(data.intro.body)s.append(el("p",data.intro.body,"deck"));
-      if(data.intro.team)s.append(el("p",data.intro.team));
-    }
+    if(cards.childElementCount)s.append(cards);
+    if(data.intro.team)s.append(detail({category:"背景",title:"谁完成了哪些测量？",text:data.intro.team}));
+    const cmp=deltas(data.intro.deltas);
+    if(cmp)s.append(cmp);
     (data.intro.items||[]).forEach(it=>s.append(detail(it))); book.append(s);
   }
   (data.widgets||[]).forEach(spec=>book.append(PaperModules.widget(spec)));
@@ -287,7 +314,13 @@ function chapter(c,idx){
   });
   c.images.slice(1).forEach(v=>tools.append(btn(v.label,()=>showCompare(v.label,current(),{title:"补充视图",node:photo(v.file,v.caption),caption:v.explain||v.caption}))));
   if(tools.childElementCount){tools.prepend(el("span","对照阅读"));ch.append(tools);}
-  if(c.role)ch.append(el("p",c.role,"chapter-role"));
+  const cmp=deltas(c.deltas);
+  if(cmp)ch.append(cmp);
+  if(c.role){
+    const wrap=el("div",null,"chapter-take");
+    wrap.append(el("span","这一章的结论","take-label"),el("p",c.role,"chapter-role"));
+    ch.append(wrap);
+  }
   (c.details||[]).forEach(item=>ch.append(detail(item)));
   if(c.next)ch.append(link(c.next+"　→",idx+1<data.chapters.length?"#c"+(idx+2):"#verdict","next"));
   book.append(ch);
